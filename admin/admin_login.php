@@ -17,25 +17,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = trim($_POST["password"]);
 
     if (empty($email) || empty($password)) {
-        header("Location: admin.php?error=Invalid email address or password.&email=" . urlencode($email) . "&password=" . urlencode($password));
+        header("Location: admin.php?error=Invalid email address or password.&email=" . urlencode($email));
         exit();
     } else {
-        $sql = "SELECT id, email, password FROM admins WHERE email='$email' LIMIT 1";
-        $result = $conn->query($sql);
+        $stmt = $conn->prepare("SELECT id, email, password FROM admins WHERE email = ? LIMIT 1");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
 
         if ($result->num_rows == 1) {
             $row = $result->fetch_assoc();
-            if ($password === $row["password"]) {
+            if (password_verify($password, $row["password"])) {
                 $_SESSION["admin_id"] = $row["id"];
                 $_SESSION["admin_email"] = $row["email"];
                 header("Location: admin_dashboard.php");
                 exit();
             } else {
-                header("Location: admin.php?error=Invalid email address or password.&email=" . urlencode($email) . "&password=" . urlencode($password));
+                header("Location: admin.php?error=Invalid email address or password.&email=" . urlencode($email));
                 exit();
             }
         } else {
-            header("Location: admin.php?error=Invalid email address or password.&email=" . urlencode($email) . "&password=" . urlencode($password));
+            header("Location: admin.php?error=Invalid email address or password.&email=" . urlencode($email));
             exit();
         }
     }
